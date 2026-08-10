@@ -1,0 +1,415 @@
+/* jpvocab — dark, low-strain card styling (Tokyo Night palette).
+   Forced dark in both Anki light & night mode; CSS-only reveals (no JS) so it
+   works on desktop, AnkiDroid and AnkiMobile alike. */
+:root {
+  --bg: #1a1b26;
+  --bg2: #1f2233;
+  --surface: #24283b;
+  --surface2: #2a2e42;
+  --line: #343a52;
+  --fg: #c0caf5;
+  --muted: #7a83a8;
+  --dim: #565f89;
+  --blue: #7aa2f7;
+  --cyan: #7dcfff;
+  --green: #9ece6a;
+  --orange: #ff9e64;
+  --red: #f7768e;
+  --purple: #bb9af7;
+  --yellow: #e0af68;
+  --teal: #2ac3de;
+}
+
+.card,
+.card.nightmode {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic",
+    "Noto Sans JP", "Noto Sans CJK JP", "Meiryo", system-ui, sans-serif;
+  font-size: 20px;
+  line-height: 1.7;
+  text-align: left;
+  padding: 0;
+  margin: 0;
+}
+/* full-bleed dark background behind the review area */
+.card { min-height: 100vh; }
+.wrap {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 26px 20px 60px;
+  position: relative;         /* anchor for the verb-group corner badge */
+}
+/* room for the badge so it can never collide with a long headword */
+.wrap.has-badge { padding-top: 50px; }
+
+/* ---------- front prompt ---------- */
+.front-stage {
+  min-height: 42vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+}
+.jp-word {
+  font-size: 3.1rem;
+  font-weight: 600;
+  color: #e7ecff;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  user-select: none;
+}
+.jp-word rt {
+  color: var(--cyan);
+  font-size: 0.42em;
+  font-weight: 500;
+  transition: visibility 0.05s;
+}
+/* furigana hidden until the hidden checkbox is toggled by tapping the word */
+.furi-cb { display: none; }
+.furigana-hint rt { visibility: hidden; }
+.furi-cb:checked + .furigana-hint rt { visibility: visible; }
+
+.prompt-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.hint-text { font-size: 0.72rem; color: var(--dim); opacity: 0.8; }
+
+/* meaning-card front: english prompt, no japanese */
+.meaning-front { text-align: center; }
+.meaning-front .mf-gloss {
+  font-size: 1.7rem;
+  color: #e7ecff;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.meaning-front .mf-gloss .num { color: var(--dim); font-size: 0.9rem; margin-right: 6px; }
+.meaning-front .mf-pos {
+  margin-top: 10px;
+  font-size: 0.82rem;
+  color: var(--purple);
+  letter-spacing: 0.03em;
+}
+
+/* ---------- type answer box + comparison ---------- */
+#typeans {
+  width: 100%;
+  max-width: 360px;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  color: var(--fg);
+  font-size: 1.4rem;
+  text-align: center;
+  padding: 10px 12px;
+  outline: none;
+}
+#typeans:focus { border-color: var(--blue); }
+code#typeans { font-family: inherit; }
+.typeGood { color: var(--green); background: transparent; }
+.typeBad { color: var(--red); text-decoration: line-through; }
+.typeMissed { color: var(--yellow); }
+.type-compare { font-size: 1.5rem; text-align: center; margin: 4px 0 2px; }
+
+/* ---------- back ---------- */
+.answer-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 18px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.answer-head .jp-word { cursor: default; font-size: 2.9rem; }
+.answer-head .reading-line { color: var(--cyan); font-size: 1.05rem; letter-spacing: 0.05em; }
+
+/* pitch-accent diagram */
+.pitch { display: inline-flex; align-items: flex-start; margin-left: 10px; vertical-align: middle; }
+.pitch .mora {
+  position: relative;
+  padding: 0 1px;
+  font-size: 0.95rem;
+  color: var(--muted);
+  border-top: 2px solid transparent;
+  border-bottom: 2px solid transparent;
+}
+.pitch .mora.high { border-top-color: var(--orange); color: #d7def7; }
+.pitch .mora.low { border-bottom-color: var(--line); }
+.pitch .mora.drop::after {
+  content: "";
+  position: absolute;
+  right: -1px; top: -2px; bottom: 40%;
+  border-right: 2px solid var(--orange);
+}
+.pitch .particle { color: var(--dim); font-size: 0.9rem; border-top: 2px solid transparent; }
+.pitch .particle.high { border-top-color: var(--orange); }
+.pitch-num { color: var(--dim); font-size: 0.72rem; margin-left: 6px; vertical-align: middle; }
+
+/* section blocks */
+.section { margin-top: 20px; }
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;   /* title left, optional toggle right */
+  gap: 10px;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 10px;
+}
+
+/* senses */
+.sense { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.sense:last-child { border-bottom: none; }
+.sense-num {
+  flex: 0 0 auto;
+  width: 24px; height: 24px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--surface2);
+  color: var(--blue);
+  font-size: 0.8rem;
+  display: flex; align-items: center; justify-content: center;
+}
+.sense-body { flex: 1; }
+.gloss { color: #d6ddf5; font-size: 1.02rem; }
+.tagrow { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: 20px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.chip-pos { background: rgba(187, 154, 247, 0.16); color: var(--purple); }
+.chip-field { background: rgba(122, 162, 247, 0.14); color: var(--blue); }
+.chip-misc { background: rgba(255, 158, 100, 0.16); color: var(--orange); }
+.chip-warn { background: rgba(247, 118, 142, 0.16); color: var(--red); }
+.sense-info { margin-top: 4px; font-size: 0.8rem; color: var(--muted); font-style: italic; }
+
+/* meta chips row */
+.meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.badge {
+  font-size: 0.74rem;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.badge b { color: var(--fg); font-weight: 600; }
+.badge-jlpt { border: none; color: #1a1b26; font-weight: 700; }
+.jlpt-5 { background: var(--green); }
+.jlpt-4 { background: var(--teal); }
+.jlpt-3 { background: var(--yellow); }
+.jlpt-2 { background: var(--orange); }
+.jlpt-1 { background: var(--red); }
+.badge-common { background: rgba(158, 206, 106, 0.15); color: var(--green); border-color: transparent; }
+.badge-class { background: rgba(42, 195, 222, 0.16); color: var(--teal); border-color: transparent; font-weight: 600; }
+
+.altforms { margin-top: 8px; font-size: 0.86rem; color: var(--muted); }
+.altforms .lbl { color: var(--dim); }
+.altforms .af { color: #b9c2e6; margin-right: 10px; }
+
+/* ---------- word-class badge (top-right corner) ----------
+   Verb group or adjective type — never both, so they share one slot. Stacked
+   rather than inline: "Exception/special" beside "group 3" would run into the
+   headword on a phone. */
+.wclass {
+  position: absolute;
+  top: 14px;
+  right: 20px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  padding: 4px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  max-width: 45%;
+  text-align: right;
+}
+.wclass b { font-weight: 700; }
+.wclass-sub { opacity: 0.75; font-size: 0.86em; }
+.vgroup-1 { background: rgba(122, 162, 247, 0.16); color: var(--blue); }
+.vgroup-2 { background: rgba(158, 206, 106, 0.16); color: var(--green); }
+.vgroup-3 { background: rgba(187, 154, 247, 0.18); color: var(--purple); }
+.adj-i-adj { background: rgba(255, 158, 100, 0.16); color: var(--orange); }
+.adj-na-adj { background: rgba(42, 195, 222, 0.16); color: var(--teal); }
+@media (max-width: 380px) {
+  .wclass { font-size: 0.66rem; padding: 3px 8px; right: 14px; }
+}
+
+/* ---------- v2: the simplified answer view ---------- */
+/* Lead line: sense 1 only. Everything else is one tap away under Details. */
+.primary-meaning {
+  margin-top: 18px;
+  font-size: 1.35rem;
+  line-height: 1.5;
+  color: #e7ecff;
+  text-align: center;
+}
+.primary-meaning .more-glosses { color: var(--dim); }
+
+/* dictionary form -> ます form */
+.vforms {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.vform {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-width: 0;
+}
+.vform-lbl {
+  font-size: 0.62rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.vform-jp { font-size: 1.24rem; color: #dbe2fb; line-height: 1.9; }
+.vform-jp rt { color: var(--cyan); font-size: 0.45em; }
+.vform-sep { align-self: center; color: var(--dim); font-size: 1.1rem; }
+@media (max-width: 400px) {
+  .vforms { gap: 6px; }
+  .vform { padding: 7px 10px; }
+  .vform-jp { font-size: 1.08rem; }
+}
+
+/* ---------- v2: Details disclosure ---------- */
+details.more { margin-top: 26px; }
+summary.more-sum {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  user-select: none;
+}
+summary.more-sum::-webkit-details-marker { display: none; }
+summary.more-sum::after { content: "▾"; font-size: 0.7rem; }
+details.more[open] > summary.more-sum { color: var(--fg); border-color: var(--blue); }
+details.more[open] > summary.more-sum::after { content: "▴"; }
+.more-body { margin-top: 6px; }
+.pitch-row { padding: 2px 0 4px; }
+
+/* ---------- v2: toggleable sentence furigana ----------
+   The ruby is always in the markup; the toggle only changes its visibility, so
+   the sentence never reflows and the line below it never jumps. The checkbox is
+   the first child of .wrap, hence the sibling combinator. */
+.furi-btn {
+  cursor: pointer;
+  user-select: none;
+  flex: 0 0 auto;
+  padding: 1px 9px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--dim);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+.sentence rt {
+  color: var(--cyan);
+  font-size: 0.46em;
+  font-weight: 500;
+  visibility: hidden;
+}
+.furi-cb:checked ~ * .sentence rt { visibility: visible; }
+.furi-cb:checked ~ * .furi-btn { color: var(--cyan); border-color: var(--cyan); }
+
+/* sentences: japanese visible, english revealed on click (CSS-only via details) */
+details.sentence {
+  background: var(--surface);
+  border-left: 3px solid var(--blue);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+details.sentence > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 11px 42px 11px 14px;   /* right gutter clears the 訳 button */
+  font-size: 1.12rem;
+  line-height: 2;                 /* room for the ruby above the line */
+  color: #dbe2fb;
+  position: relative;
+}
+details.sentence > summary::-webkit-details-marker { display: none; }
+details.sentence > summary::after {
+  content: "訳";
+  position: absolute;
+  right: 12px; top: 11px;
+  font-size: 0.7rem;
+  color: var(--dim);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+details.sentence[open] > summary::after { content: "×"; }
+details.sentence[open] > summary { color: #fff; }
+.sentence .en {
+  padding: 0 14px 12px 14px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  border-top: 1px solid var(--line);
+  margin-top: 2px;
+  padding-top: 10px;
+}
+.sentence .tier4 { color: var(--dim); font-size: 0.68rem; margin-left: 6px; }
+
+.empty-note { color: var(--dim); font-size: 0.85rem; font-style: italic; }
+
+/* ---------- mnemonic image (Phase 3) ----------
+   Sits under the answer head on the shared back. The images are generated on a
+   near-white background, so they get a soft rounded frame rather than bleeding
+   into the dark card. Only rendered when the note has one — see the
+   {{#ImageHTML}} section in back.html. */
+.mnemonic {
+  display: flex;
+  justify-content: center;
+  margin: 14px 0 4px;
+}
+.mnemonic img {
+  width: 260px;
+  max-width: 62%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 6px;
+}
+@media (max-width: 420px) {
+  .mnemonic img { width: 200px; max-width: 70%; }
+}

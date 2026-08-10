@@ -1,0 +1,57 @@
+# ─────────────────────────── generated artifacts ───────────────────────────
+# Everything below is reproducible from the sources by running the pipeline.
+# See README.md for how.
+
+# Phase 1: downloaded sources (~450 MB) and the SQLite store (~360 MB).
+# Rebuild with `npm run pipeline`.
+/data/
+
+# Phase 2/3 working artifacts: notes.jsonl, the curated snapshot, image records,
+# 10,000 PNGs and their JPEGs, the enriched contract, previews, run logs.
+/out/
+
+# Built .apkg files — half a gigabyte each, well past what belongs in Git.
+/local_gen/
+
+# ───────────────────────────── local environments ──────────────────────────
+node_modules/
+phase2/.venv/
+.venv/
+venv/
+
+# ────────────────────────────── build artifacts ────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.tsbuildinfo
+
+# ──────────────────────────────── logs, temp ───────────────────────────────
+*.log
+*.tmp
+.jpvocab.stop
+
+# ──────────────────────────── secrets / local config ───────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+
+# ──────────────────────────────── stray data ───────────────────────────────
+# A local Tatoeba dump that predates the pipeline; the ingest downloads the
+# canonical exports itself, so nothing reads this.
+/sentences.tsv
+
+# ────────────────────────────────── editors ────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

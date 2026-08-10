@@ -1,0 +1,7 @@
+genanki>=0.13.1
+# Sentence furigana. MeCab + UniDic give word boundaries and contextual
+# readings; both are build-time only — the ruby is baked into the note fields
+# and Anki never runs an analyser. Without them the pipeline still builds, with
+# plain (un-ruby'd) example sentences.
+fugashi>=1.5.2
+unidic-lite>=1.0.8

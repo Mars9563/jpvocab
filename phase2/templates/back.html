@@ -1,0 +1,32 @@
+<div class="wrap answer{{#VerbBadge}} has-badge{{/VerbBadge}}{{#AdjBadge}} has-badge{{/AdjBadge}}">
+  <input type="checkbox" id="furisent" class="furi-cb" />
+  {{#VerbBadge}}{{VerbBadge}}{{/VerbBadge}}
+  {{#AdjBadge}}{{AdjBadge}}{{/AdjBadge}}
+  <div class="answer-head">
+    <div class="jp-word">{{Furigana}}</div>
+    <div class="reading-line">{{Reading}}</div>
+    <div class="type-compare">{{type:Reading}}</div>
+  </div>
+  {{#ImageHTML}}{{ImageHTML}}{{/ImageHTML}}
+  {{PrimaryMeaning}}
+  {{#VerbFormsHTML}}{{VerbFormsHTML}}{{/VerbFormsHTML}}
+  {{SentenceMainHTML}}
+  <details class="more">
+    <summary class="more-sum">Details</summary>
+    <div class="more-body">
+      {{#PitchHTML}}
+      <div class="section">
+        <div class="section-title">Pitch accent</div>
+        <div class="pitch-row">{{PitchHTML}}</div>
+      </div>
+      {{/PitchHTML}}
+      {{MetaHTML}}
+      <div class="section">
+        <div class="section-title">All meanings</div>
+        {{MeaningHTML}}
+      </div>
+      {{AltFormsHTML}}
+      {{SentencesHTML}}
+    </div>
+  </details>
+</div>

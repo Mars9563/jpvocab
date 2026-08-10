@@ -1,0 +1,14 @@
+<div class="wrap">
+  <div class="front-stage">
+    {{#HasKanji}}
+    <input type="checkbox" id="furitoggle" class="furi-cb" />
+    <label for="furitoggle" class="jp-word furigana-hint">{{Furigana}}</label>
+    <div class="hint-text">tap the word to reveal furigana</div>
+    {{/HasKanji}}
+    {{^HasKanji}}
+    <div class="jp-word">{{Furigana}}</div>
+    {{/HasKanji}}
+    <div class="prompt-label">Type the reading</div>
+    {{type:Reading}}
+  </div>
+</div>
