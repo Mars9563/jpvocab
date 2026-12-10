@@ -84,8 +84,8 @@ them. Fields are only ever appended, never reordered. Always keep a backup first
 
 ## Known limits
 
-- Audio and example sentences get thinner towards the end of the deck. Roughly
-  two words in three have an example sentence, and rare words past about card
+- Every word has audio, but example sentences get thinner towards the end of the
+  deck. Roughly two words in three have one, and rare words past about card
   10,000 often have none (tagged `no-sentences`); those cards play only the word.
 - Pitch accent is known for about 78% of words. For the rest the audio uses the
   speech engine's own guess, and the Details section shows no diagram.

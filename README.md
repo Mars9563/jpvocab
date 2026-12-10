@@ -26,7 +26,7 @@ written for this project.
 | Order | JLPT-weighted frequency (see [below](#a-study-order-that-puts-useful-words-first)) |
 | Example sentences | 71,336 sentences on 20,443 words, each chosen to use only words you will already have met, all with furigana |
 | Pitch accent | 23,427 words, drawn on the card |
-| Audio | every word (pitch-accented), plus the example sentence |
+| Audio | all 30,000 words (pitch-accented), plus the example sentence on all 20,443 words that have one — 48,984 clips |
 | Verbs | group badge (`Ichidan` / `Godan` / `Exception`), dictionary → ます form |
 | Adjectives | `i-adj` / `na-adj` badge |
 | JLPT tags | 7,282 words tagged N5–N1 (unofficial lists) |
@@ -39,7 +39,8 @@ vocabulary lists; 10,000 cover 92.3%. Full analysis in [docs/report.md](docs/rep
 
 **Easiest:** download `kaze_jp_core.apkg` from the
 [Releases](../../releases) page and open it in Anki (File → Import). The deck is
-`Kaze JP Core`, note type `jpvocab v4`. Recommended settings are in
+`Kaze JP Core`, note type `jpvocab v4`. The file is about 1.2 GB because it carries
+every picture and audio clip. Recommended settings are in
 [docs/using-the-deck.md](docs/using-the-deck.md).
 
 **Or build it yourself**, which is fully reproducible from open data (below).
