@@ -37,9 +37,9 @@ turn it on to see the effect of Again / Good.
   correct readings is the point; peeking is fine while a word is new.
 - **Kana-only words:** nothing to type. Think of the meaning, then show the answer.
 
-**Back.** Reading, primary meaning, picture, one example sentence, and audio.
+**Back.** Reading, primary meaning, picture, one example sentence, and the word's audio.
 
-- The word's audio plays, then the example sentence's. Press **R** to replay.
+- The word's audio plays automatically. Press **R** to replay. (The example sentences have audio in the `SentenceAudio` field, but it is not shown on the card, so it never plays.)
 - **ふりがな** (above the example) toggles readings over the example's kanji.
 - Tap the **訳** (translation) button beside the sentence to see the English.
 - **Details** opens pitch accent, every meaning, alternate spellings, the JLPT

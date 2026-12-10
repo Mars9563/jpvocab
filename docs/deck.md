@@ -59,8 +59,8 @@ word on 988 (Phase 1's choice: 481).
 
 ## Audio
 
-See [audio.md](audio.md). `WordAudio` and `SentenceAudio` fields, played on the
-back; a card with no file is just silent.
+See [audio.md](audio.md). Only the word's audio (`WordAudio`) is on the card and plays on the
+back. `SentenceAudio` is kept in the note but not shown, so sentence clips never play; add `{{SentenceAudio}}` to the back template if you want them. A card with no file is just silent.
 
 For **usually-kana** words (misc `uk`, e.g. ありがとう, それ) the kana becomes the
 headword — the way natives actually write them — and the pointless "read the
