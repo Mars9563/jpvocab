@@ -48,8 +48,8 @@ many jobs; the engine is the bottleneck. The NVIDIA build of the engine
 (`--use_gpu`, with `--jobs 12`) does about 3.3 cards a second: the full deck's
 26,500 cards after the first 3,500 took 2 h 14 min on an RTX laptop GPU. It
 generates in deck order and is resumable (existing files are skipped), so a
-partial run is always usable. The shipped deck has all 48,984 clips (504 MB of
-mp3 for the last run, about 1 GB in total).
+partial run is always usable. The shipped deck has all 48,984 clips (590 MB of
+mp3 in total).
 
 Engine download: the `voicevox_engine-linux-cpu-x64-*.7z.001` release asset from
 the VOICEVOX/voicevox_engine GitHub releases (checksum: compare with the release's
