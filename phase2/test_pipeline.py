@@ -546,7 +546,7 @@ def test_deck_fields() -> None:
     back = (Path(__file__).resolve().parent / "templates" / "back.html").read_text(encoding="utf8")
     check("back template guards the image with a conditional section",
           "{{#ImageHTML}}" in back and "{{/ImageHTML}}" in back)
-    for tpl in ("reading_front.html", "meaning_front.html"):
+    for tpl in ("reading_front.html",):
         body = (Path(__file__).resolve().parent / "templates" / tpl).read_text(encoding="utf8")
         check(f"{tpl} does not leak the answer image", "ImageHTML" not in body)
 
@@ -770,7 +770,7 @@ def test_back_template() -> None:
     check("sentence ruby is hidden by default", ".sentence rt {" in css
           and "visibility: hidden" in css.split(".sentence rt {")[1][:200])
     check("the toggle reveals it", ".furi-cb:checked ~ * .sentence rt" in css)
-    for tpl in ("reading_front.html", "meaning_front.html"):
+    for tpl in ("reading_front.html",):
         body = (tpl_dir / tpl).read_text(encoding="utf8")
         leaked = [f for f in ("PrimaryMeaning", "SentenceMainHTML", "VerbFormsHTML",
                               "VerbBadge", "MeaningHTML") if f in body]

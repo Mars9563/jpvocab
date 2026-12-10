@@ -36,7 +36,7 @@ image generation, deck build. For the *why* behind any of it see:
              │
         gen_deck.py
              │
-      local_gen/v3/kaze_jp_core.apkg  +  media
+      local_gen/v4/kaze_jp_core.apkg  +  media
 ```
 
 ## One command
@@ -159,7 +159,7 @@ The reasoning is in [../docs/setup.md](../docs/setup.md#resource-ordering).
 | `out/images/<jmdict_id>.png` | 512×512 generation source. |
 | `out/media/jpvocab-<jmdict_id>.jpg` | The optimised JPEG the deck ships. |
 | `out/notes_with_images.jsonl` | The deck's data contract: curated notes + all `image_*` fields. |
-| `local_gen/v3/kaze_jp_core.apkg` | The deck, with images in the media collection. |
+| `local_gen/v4/kaze_jp_core.apkg` | The deck, with images in the media collection. |
 | `out/card_preview.html` | Browser preview of real cards. |
 
 `out/` and `local_gen/` are generated and gitignored.
@@ -168,10 +168,11 @@ The reasoning is in [../docs/setup.md](../docs/setup.md#resource-ordering).
 
 | | |
 | --- | --- |
-| Notes / cards | 30,000 / 60,000 (Recognition + Production) |
-| With a mnemonic image | 9,771 |
-| With a verb badge and ます form | 3,328 (Godan 2,118 · Ichidan 1,060 · Exception/special 150) |
-| With an adjective badge | 2,110 (i-adj 498 · na-adj 1,612) |
-| With an example sentence | 20,465 notes, 71,389 sentences, all with ruby |
-| Media | 9,771 JPEGs, 551.7 MB |
-| `.apkg` | 549.2 MB |
+| Notes / cards | 30,000 / 30,000 (one Recognition card per word) |
+| With a mnemonic image | 9,964 |
+| With a verb badge and ます form | 3,341 |
+| With an adjective badge | 2,112 |
+| With an example sentence | 20,443 notes, 71,336 sentences, all with ruby |
+| With pitch accent | 23,427 |
+| Audio | a word clip for every card; a sentence clip where the lead example exists (~68%) |
+| Media | 9,964 JPEGs (~563 MB) + mp3s |

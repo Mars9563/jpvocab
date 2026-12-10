@@ -23,11 +23,11 @@ TPL = HERE / "templates"
 
 # (jmdict_id, faces) — which card faces to show for each sample word.
 SAMPLES = [
-    ("1358280", ["read_front", "back", "meaning_front"]),  # 食べる — Ichidan verb (Group 2)
+    ("1358280", ["read_front", "back"]),  # 食べる — Ichidan verb (Group 2)
     ("1562350", ["read_front", "back"]),                    # 話す — Godan verb (Group 1)
     ("1547720", ["back"]),                                  # 来る — irregular (Group 3)
     ("1512670", ["back"]),                                  # 勉強 — suru-verb noun (no badge)
-    ("1586820", ["meaning_front", "back"]),                 # ありがとう — usually-kana display
+    ("1586820", ["read_front", "back"]),                    # ありがとう — usually-kana display
     ("1591900", ["back"]),                                  # 綺麗 — na-adjective, pitch 1
 ]
 # simulate a typed answer on the comparison line (to show the diff colours)
@@ -110,9 +110,8 @@ def render(tpl: str, fields: dict, side: str, uid: str, jmid: str) -> str:
 
 
 FACE_META = {
-    "read_front": ("Card 1 · Recognition", "FRONT", "tap the word to reveal furigana, then type the reading"),
-    "meaning_front": ("Card 2 · Production", "FRONT", "English only — recall and type the reading"),
-    "back": ("Shared", "BACK", "the answer side both cards land on"),
+    "read_front": ("Recognition", "FRONT", "tap the word to reveal furigana, then type the reading"),
+    "back": ("Recognition", "BACK", "the answer side"),
 }
 
 
@@ -124,7 +123,6 @@ def main() -> int:
         print(f"note: {', '.join(sorted(missing))} not found in any source — skipped",
               file=sys.stderr)
     read_front = (TPL / "reading_front.html").read_text(encoding="utf8")
-    meaning_front = (TPL / "meaning_front.html").read_text(encoding="utf8")
     back = (TPL / "back.html").read_text(encoding="utf8")
     card_css = (TPL / "style.css").read_text(encoding="utf8")
 
@@ -142,8 +140,6 @@ def main() -> int:
             uid += 1
             if face == "read_front":
                 body = render(read_front, fields, "front", str(uid), jmid)
-            elif face == "meaning_front":
-                body = render(meaning_front, fields, "front", str(uid), jmid)
             else:
                 body = render(back, fields, "back", str(uid), jmid)
             body = inline_images(body, note)

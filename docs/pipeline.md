@@ -96,3 +96,12 @@ on:
 | `tags_raw[]` | every raw JMdict code, un-filtered |
 
 Phase 2 adds fields to its own copies and **never writes to `notes.jsonl`.**
+
+## What Phase 2 changes afterwards
+
+Phase 1 ranks words by blended corpus frequency and picks each word's sentences by
+source tier, length and the rarity of the other words. Phase 2 deliberately
+overrides both for the deck: the **order** is JLPT-weighted (`phase2/order.py`)
+and the **example sentences** are re-chosen difficulty-first against that order
+(`phase2/sentences.py`). `out/notes.jsonl` is never modified. See
+[deck.md](deck.md#order).
