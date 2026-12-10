@@ -18,7 +18,10 @@ Everything is toggleable from gen_deck.py's CLI; nothing here mutates the DB.
 from __future__ import annotations
 
 import html
+import re
 from dataclasses import dataclass, field
+
+import overrides
 
 # pos_primary values that mark an entry as grammar, not vocabulary (excluded
 # regardless of the common flag): particles, auxiliaries, copula, and
@@ -48,6 +51,11 @@ class FilterConfig:
     # via build_common_rank_index() and injected here.
     common_jpdb: dict[str, set[int]] = field(default_factory=dict)
     common_bccwj: dict[str, set[int]] = field(default_factory=dict)
+    # (rank_jpdb, rank_bccwj) -> every entry holding exactly that pair. Two
+    # *different* entries sharing both ranks means one of them inherited the
+    # rank from the other (a kana-key collision in the frequency lists), because
+    # real words do not tie on two independent corpora. See rank_alias_reason().
+    alias_groups: dict[tuple[int, int], list[dict]] = field(default_factory=dict)
     drop_fields: set[str] = field(default_factory=set)
 
 
@@ -69,6 +77,63 @@ def build_common_rank_index(path: str) -> tuple[dict[str, set[int]], dict[str, s
             if n["rank_bccwj"] is not None:
                 cb.setdefault(r, set()).add(n["rank_bccwj"])
     return cj, cb
+
+
+def build_alias_index(path: str) -> dict[tuple[int, int], list[dict]]:
+    """Pre-scan notes.jsonl for entries that tie on BOTH frequency ranks.
+
+    Only groups of two or more are kept, and only the fields the rules need."""
+    import json
+
+    groups: dict[tuple[int, int], list[dict]] = {}
+    with open(path, encoding="utf8") as f:
+        for line in f:
+            n = json.loads(line)
+            rj, rb = n["rank_jpdb"], n["rank_bccwj"]
+            if rj is None or rb is None:
+                continue
+            groups.setdefault((rj, rb), []).append({
+                "id": n["jmdict_id"], "expression": n["expression"], "reading": n["reading"],
+                "common": bool(n["is_common"]), "freq": n["freq_position"],
+                "pos": n.get("pos_primary"),
+            })
+    return {k: v for k, v in groups.items() if len(v) > 1}
+
+
+def _alias_peers(note: dict, cfg: FilterConfig) -> list[dict]:
+    key = (note["rank_jpdb"], note["rank_bccwj"])
+    if key[0] is None or key[1] is None:
+        return []
+    return [m for m in cfg.alias_groups.get(key, ()) if m["id"] != note["jmdict_id"]]
+
+
+def rank_alias_reason(note: dict, cfg: FilterConfig) -> bool:
+    """A NON-common entry that ties on both ranks with another entry is an alias
+    that borrowed the rank (いなご and こうのとり held 斯う's #118-121 position,
+    ん borrowed ぬ's). It is dropped when the peer is common, or the peer is the
+    same rank but a different word that comes first. Same-spelling duplicates
+    (バス ×3) are not this rule's business: curation.dedupe handles those."""
+    if note["is_common"]:
+        return False
+    for m in _alias_peers(note, cfg):
+        if m["common"]:
+            return True
+        if m["freq"] < note["freq_position"] and m["expression"] != note["expression"]:
+            return True
+    return False
+
+
+def borrows_function_word_rank(note: dict, cfg: FilterConfig) -> bool:
+    """A COMMON entry that ties on both ranks with a particle/auxiliary of the
+    same reading: 出 (で) holds the particle で's rank 8 and used to be card #1.
+    The word is real, so it is kept but sorted as rare (order.py)."""
+    if not note["is_common"]:
+        return False
+    return any(m["reading"] == note["reading"] and m["pos"] in (GRAMMAR_EXCLUDE_POS | {"int"})
+               for m in _alias_peers(note, cfg))
+
+
+_FULLWIDTH_DIGITS = re.compile(r"^[０-９]+$")
 
 
 def is_homograph_leak(note: dict, cfg: FilterConfig) -> bool:
@@ -107,6 +172,12 @@ def exclusion_reason(note: dict, cfg: FilterConfig) -> str | None:
         if fields_used & cfg.drop_fields:
             return "field"
     if cfg.tighten:
+        if (note["expression"], note["reading"]) in overrides.DROP:
+            return "blocklist"
+        if _FULLWIDTH_DIGITS.match(note["expression"]):
+            return "numeral"   # ３０ is a number, not a word; 三十 is the word
+        if rank_alias_reason(note, cfg):
+            return "rank-alias"
         # Targeted homograph freq-leak: exact rank shared with a common homograph
         # (fires even when the leak also inherited a JLPT tag, e.g. 土=Turkey N1).
         if is_homograph_leak(note, cfg):

@@ -82,9 +82,11 @@ def main() -> int:
                 extra = {}
                 extra_defer = None
                 status = records.PENDING
-                if rank > args.image_limit:
+                if rank > args.image_limit and not (rec and rec.get("status") == records.COMPLETE):
                     # Deferred by policy, not by failure — the note is a perfectly
-                    # good deck note that simply has no image yet (§41).
+                    # good deck note that simply has no image yet (§41). An image
+                    # that already exists is always kept: the deck order changed in
+                    # v4, so a word can sit past the limit and still own a picture.
                     status = records.PENDING
                 elif rec:
                     status = rec.get("status", records.PENDING)

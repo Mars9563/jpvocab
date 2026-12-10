@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import filters
+import order
+import overrides
 
 
 @dataclass
@@ -61,19 +63,50 @@ def config_from_args(args, input_path: str) -> filters.FilterConfig:
     )
     if cfg.tighten:
         cfg.common_jpdb, cfg.common_bccwj = filters.build_common_rank_index(input_path)
+        cfg.alias_groups = filters.build_alias_index(input_path)
     return cfg
+
+
+def _hira(text: str) -> str:
+    return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in text)
+
+
+def dedupe_key(note: dict) -> tuple:
+    """Two entries with this key are the same word spelled twice (三/さん and
+    三/サン; 然う and そう after the usually-kana swap). Deliberately includes the
+    part of speech and the first gloss: いる (to be) and いる (to need) share
+    spelling and reading and are different words that both deserve a card."""
+    senses = note.get("senses") or [{}]
+    glosses = senses[0].get("gloss") or [{}]
+    first = (glosses[0].get("text") or "").lower()
+    return (note["expression"], _hira(note["reading"]), note.get("pos_primary"), first)
+
+
+def _prepare(note: dict, cfg: filters.FilterConfig) -> dict:
+    """The per-note steps shared by both passes, in the order that matters: the
+    demotion test reads the raw note, so it must run before the display swap."""
+    if (note["expression"], note["reading"]) in overrides.DEMOTE or (
+        cfg.tighten and filters.borrows_function_word_rank(note, cfg)
+    ):
+        note["_rank_demoted"] = True
+    return filters.apply_display(note, cfg)
 
 
 def iter_curated(input_path: str | Path, cfg: filters.FilterConfig, count: int,
                  stats: CurationStats | None = None):
     """Yield (rank, note) for the curated deck, rank starting at 1.
 
-    `count` is the number of notes to KEEP (the scan goes deeper than `count`
-    lines to backfill the ones curation drops), matching gen_deck.py's --count.
+    The deck order is order.usefulness_key (JLPT-weighted frequency), not raw
+    frequency. Choosing the first `count` therefore needs every kept entry's key
+    first, so this reads the file twice: pass 1 decides who is in and where
+    (keeping only a tuple per entry), pass 2 re-reads just the chosen lines.
+    `count` is the number of notes to KEEP, matching gen_deck.py's --count.
     """
     st = stats if stats is not None else CurationStats()
+    cands: list[tuple] = []
+    seen: set[tuple] = set()
     with open(input_path, encoding="utf8") as fh:
-        for line in fh:
+        for i, line in enumerate(fh):
             if not line.strip():
                 continue
             note = json.loads(line)
@@ -82,9 +115,25 @@ def iter_curated(input_path: str | Path, cfg: filters.FilterConfig, count: int,
             if reason:
                 st.excluded[reason] += 1
                 continue
-            note = filters.apply_display(note, cfg)
-            st.kept += 1
-            st.last_rank = note["freq_position"]
-            yield st.kept, note
-            if count and st.kept >= count:
-                return
+            note = _prepare(note, cfg)
+            dk = dedupe_key(note)
+            if dk in seen:
+                st.excluded["duplicate-form"] += 1
+                continue
+            seen.add(dk)
+            cands.append((order.usefulness_key(note), i))
+
+    cands.sort()
+    chosen = cands[:count] if count else cands
+    rank_of_line = {i: r for r, (_, i) in enumerate(chosen, 1)}
+    found: dict[int, dict] = {}
+    with open(input_path, encoding="utf8") as fh:
+        for i, line in enumerate(fh):
+            r = rank_of_line.get(i)
+            if r is not None:
+                found[r] = _prepare(json.loads(line), cfg)
+    for r in range(1, len(chosen) + 1):
+        note = found[r]
+        st.kept = r
+        st.last_rank = note["freq_position"]
+        yield r, note

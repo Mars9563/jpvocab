@@ -53,10 +53,12 @@ CURATED_COUNT = _env("CURATED_COUNT", 30000)
 
 # ───────────────────────────────── paths ────────────────────────────────────
 NOTES_JSONL = _env("NOTES", OUT / "notes.jsonl")                 # read-only input
+DB_PATH = _env("DB", ROOT / "data" / "jpvocab.db")                # Phase 1 database (read-only here)
 JMDICT_DB = _env("JMDICT_DB", ROOT / "data" / "jpvocab.db")      # Phase 1 DB (read-only)
 CURATED_JSONL = _env("CURATED", OUT / "curated_notes.jsonl")     # curated snapshot
 RECORDS_JSONL = _env("RECORDS", OUT / "image_prompts.jsonl")     # prompt+image state
 ENRICHED_JSONL = _env("ENRICHED", OUT / "notes_with_images.jsonl")
+AUDIO_DIR = _env("AUDIO_DIR", OUT / "audio")                      # generated mp3s: w<jmdict_id>.mp3, s<tatoeba_id>.mp3
 IMAGE_DIR = _env("IMAGE_DIR", OUT / "images")                    # generated PNGs (source)
 MEDIA_DIR = _env("MEDIA_DIR", OUT / "media")                     # optimized JPEGs (shipped)
 # Built decks live outside out/, in a gitignored artifacts directory — a single
@@ -67,7 +69,7 @@ MEDIA_DIR = _env("MEDIA_DIR", OUT / "media")                     # optimized JPE
 #   v2  simplified answer view: Details disclosure, sentence furigana, verb forms
 #   v3  English verb-group badges + adjective type badges
 LOCAL_GEN = _env("LOCAL_GEN", ROOT / "local_gen")
-APKG_PATH = _env("APKG", LOCAL_GEN / "v3" / "kaze_jp_core.apkg")
+APKG_PATH = _env("APKG", LOCAL_GEN / "v4" / "kaze_jp_core.apkg")
 
 # The PNG out of ComfyUI is the generation SOURCE — deterministic, reproducible
 # from the seed, and kept. The JPEG is a derived delivery artifact: it is what

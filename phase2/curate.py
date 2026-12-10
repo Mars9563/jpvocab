@@ -35,6 +35,7 @@ import annotate
 import config
 import curation
 import japanese
+import sentences
 
 
 def main() -> int:
@@ -45,6 +46,10 @@ def main() -> int:
                     help="number of curated notes to keep (scans deeper to backfill filtered ones)")
     ap.add_argument("--image-limit", type=int, default=config.IMAGE_GENERATION_LIMIT,
                     help="first N curated notes are flagged image_eligible")
+    ap.add_argument("--db", default=str(config.DB_PATH),
+                    help="Phase 1 database, read-only: where the example sentences are re-chosen from")
+    ap.add_argument("--keep-phase1-sentences", action="store_true",
+                    help="skip the difficulty-first sentence selection (sentences.py)")
     curation.add_filter_args(ap)
     args = ap.parse_args()
 
@@ -61,20 +66,29 @@ def main() -> int:
         print(f"warning: MeCab unavailable ({furi.error}) — example sentences will "
               f"carry no furigana. Install fugashi + unidic-lite.", file=sys.stderr)
     verbs_seen = 0
+    sent_stats: dict = {}
 
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(out.parent), prefix=".curated-", suffix=".jsonl")
     try:
+        notes = []
+        for rank, note in curation.iter_curated(src, cfg, args.count, stats):
+            note["curated_rank"] = rank
+            note["image_eligible"] = rank <= args.image_limit
+            notes.append(note)
+        if not args.keep_phase1_sentences:
+            # Needs the final deck order (a word is "hard" relative to where the
+            # learner is in *this* order), so it runs after curation, before
+            # annotation bakes the furigana for whichever sentences were chosen.
+            sent_stats = sentences.resentence(notes, args.db)
         with os.fdopen(fd, "w", encoding="utf8") as f:
-            for rank, note in curation.iter_curated(src, cfg, args.count, stats):
-                note["curated_rank"] = rank
-                note["image_eligible"] = rank <= args.image_limit
+            for note in notes:
                 annotate.annotate(note, furi)
                 verbs_seen += bool(note.get("verb"))
                 f.write(json.dumps(note, ensure_ascii=False) + "\n")
-                if rank % 5000 == 0:
-                    print(f"  {rank:,} notes...", file=sys.stderr)
+                if note["curated_rank"] % 5000 == 0:
+                    print(f"  {note['curated_rank']:,} notes...", file=sys.stderr)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, out)
@@ -87,6 +101,10 @@ def main() -> int:
           f"excluded {stats.dropped:,} ({dict(stats.excluded)})")
     print(f"curated {stats.kept:,} notes -> {out} ({out.stat().st_size / 1e6:.1f} MB)")
     print(f"image-eligible: {eligible:,} | deferred: {stats.kept - eligible:,}")
+    if sent_stats:
+        print(f"example sentences re-chosen: lead sentence has no hard word for "
+              f"{sent_stats['clean_after']}/{sent_stats['measured']} of the first 1,000 cards "
+              f"(Phase 1 chose {sent_stats['clean_before']})")
     print(f"verbs with conjugation: {verbs_seen:,}"
           + (" | sentence furigana: on" if furi.available else " | sentence furigana: OFF"))
     return 0
