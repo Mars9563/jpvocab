@@ -418,6 +418,7 @@ def test_curation_matches_deck(sample: int = 2000) -> None:
         return
     cfg = filters.FilterConfig()
     cfg.common_jpdb, cfg.common_bccwj = filters.build_common_rank_index(str(config.NOTES_JSONL))
+    cfg.alias_groups = filters.build_alias_index(str(config.NOTES_JSONL))
     expected = [(n["jmdict_id"], n["expression"], n["reading"])
                 for _, n in curation.iter_curated(config.NOTES_JSONL, cfg, sample)]
     got = []
@@ -451,7 +452,11 @@ def test_enriched_contract() -> None:
                 ranks.append(n["curated_rank"])
             if with_image is None and n["image_status"] == "complete":
                 with_image = n
-            if without is None and n["curated_rank"] > config.IMAGE_GENERATION_LIMIT:
+            # v4 reorders the deck, so a word past the limit can still own an image
+            # from the old order (enrich.py keeps it); the deferral case to check
+            # is a past-the-limit note that has none.
+            if (without is None and n["curated_rank"] > config.IMAGE_GENERATION_LIMIT
+                    and n["image_status"] != "complete"):
                 without = n
             if with_image and without and len(ranks) >= 200:
                 break
@@ -503,7 +508,7 @@ def test_deck_fields() -> None:
         "image_path": "out/media/jpvocab-1.jpg", "image_prompt": "x", "image_seed": 1,
     }
     fields = gen_deck.build_fields(note)
-    check("field count matches FIELD_ORDER", len(fields) == len(gen_deck.FIELD_ORDER) == 18)
+    check("field count matches FIELD_ORDER", len(fields) == len(gen_deck.FIELD_ORDER) == 20)
     check("the verb badge is English with the group underneath",
           "Ichidan" in fields["VerbBadge"] and "group 2" in fields["VerbBadge"],
           fields["VerbBadge"])

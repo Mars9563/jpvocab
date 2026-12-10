@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """jpvocab Phase 2 — build an Anki .apkg from Phase 1's notes.jsonl.
 
-Two cards per note (best of both worlds):
-  1. Recognition  — Japanese word (tap for furigana) -> type the reading.
-                    Only generated for words that contain kanji.
-  2. Production   — English meaning (no Japanese) -> type the reading.
+One card per note (v4): Recognition — the Japanese word on the front, nothing
+else; type the reading when it has kanji, recall the meaning when it is kana.
+The English-prompt Production card of v1-v3 is gone: reviewing "what is the
+Japanese for 'what'?" is unanswerable because every English word is contextual.
 
-Shared rich dark back. Sentences are Japanese-only; clicking reveals the
+Rich dark back, with the word's audio and the example sentence's audio. Sentences are Japanese-only; clicking reveals the
 English translation (CSS-only <details>, so it also works on AnkiDroid/Mobile).
 
 Usage:
@@ -41,10 +41,15 @@ ROOT = HERE.parent
 TPL = HERE / "templates"
 
 # Fixed IDs so re-running updates the same model/decks instead of duplicating.
-MODEL_ID = 1980418701
-DECK_ID = 1980418702          # parent container deck
-READING_DECK_ID = 1980418703  # subdeck for card ord 0 (Reading)
-MEANING_DECK_ID = 1980418704  # subdeck for card ord 1 (Meaning)
+# v4 deliberately uses a NEW note type id and name. Its field list is the old 18
+# plus the two audio fields, its templates are the old two minus Production, and
+# Anki cannot remove a template from a note type that has cards, so the deck is
+# replaced rather than updated in place (docs/deck.md, "v4 replacement").
+MODEL_ID = 1980418706
+MODEL_NAME = "jpvocab v4"
+DECK_ID = 1980418702          # parent container deck (same id: it replaces the v3 deck)
+READING_DECK_ID = 1980418703  # unused since v4; kept only for --split
+MEANING_DECK_ID = 1980418704
 EXAM_DECK_ID = 1980418705     # subdeck: guaranteed N5-N3 exam coverage
 
 CIRCLED = [chr(0x2460 + i) for i in range(20)]  # ①..⑳
@@ -393,18 +398,19 @@ def build_model() -> genanki.Model:
         {"name": "VerbFormsHTML"},
         # v3 (adjective type badge) — appended, for the same reason again.
         {"name": "AdjBadge"},
+        # v4 (audio): [sound:...] or empty, so a word without audio is just silent.
+        {"name": "WordAudio"},
+        {"name": "SentenceAudio"},
     ]
     reading_front = (TPL / "reading_front.html").read_text(encoding="utf8")
-    meaning_front = (TPL / "meaning_front.html").read_text(encoding="utf8")
     back = (TPL / "back.html").read_text(encoding="utf8")
     css = (TPL / "style.css").read_text(encoding="utf8")
     return genanki.Model(
         MODEL_ID,
-        "jpvocab (recognition + production)",
+        MODEL_NAME,
         fields=fields,
         templates=[
             {"name": "1 Recognition (read)", "qfmt": reading_front, "afmt": back},
-            {"name": "2 Production (meaning)", "qfmt": meaning_front, "afmt": back},
         ],
         css=css,
         sort_field_index=0,
@@ -417,7 +423,22 @@ FIELD_ORDER = [
     "ImageHTML",
     "PrimaryMeaning", "SentenceMainHTML", "VerbBadge", "VerbFormsHTML",
     "AdjBadge",
+    "WordAudio", "SentenceAudio",
 ]
+
+
+def word_audio_name(note: dict) -> str:
+    return f"w{note['jmdict_id']}.mp3"
+
+
+def sentence_audio_name(note: dict) -> str | None:
+    s = (note.get("sentences") or [None])[0]
+    return f"s{s['tatoeba_id']}.mp3" if s and s.get("tatoeba_id") else None
+
+
+def audio_field(name: str | None) -> str:
+    """[sound:...] when the file exists in the audio dir, else "" (silent card)."""
+    return f"[sound:{name}]" if name and (Path(config.AUDIO_DIR) / name).exists() else ""
 
 
 def build_fields(note: dict) -> dict:
@@ -427,7 +448,9 @@ def build_fields(note: dict) -> dict:
     # the same card.
     annotate.ensure(note)
     return {
-        "Sort": str(note["freq_position"]).zfill(7),
+        # The deck's own order (order.py), not the corpus frequency: Anki sorts the
+        # browser by this field, so "Sort" and card due agree.
+        "Sort": str(note.get("curated_rank", note["freq_position"])).zfill(7),
         "Expression": esc(note["expression"]),
         "Reading": esc(note["reading"]),
         "Furigana": note["furigana_html"],  # already-safe ruby HTML from Phase 1
@@ -445,6 +468,8 @@ def build_fields(note: dict) -> dict:
         "VerbBadge": verb_badge_html(note),
         "VerbFormsHTML": verb_forms_html(note),
         "AdjBadge": adj_badge_html(note),
+        "WordAudio": audio_field(word_audio_name(note)),
+        "SentenceAudio": audio_field(sentence_audio_name(note)),
     }
 
 
@@ -556,6 +581,18 @@ def build_exam_deck(exam_deck: genanki.Deck, model: genanki.Model, input_path: s
     return n
 
 
+def collect_audio(notes_seen: list) -> list:
+    """The mp3 files that exist for these notes (a note with none is silent)."""
+    out, seen = [], set()
+    for note in notes_seen:
+        for name in (word_audio_name(note), sentence_audio_name(note)):
+            p = Path(config.AUDIO_DIR) / name if name else None
+            if p and name not in seen and p.exists():
+                seen.add(name)
+                out.append(p)
+    return out
+
+
 def collect_media(notes_seen: list) -> list:
     """The image files to pack into the .apkg.
 
@@ -606,7 +643,9 @@ def main() -> int:
     ap.add_argument("--reading-subdeck", default="1 Reading", help="child name under the parent deck")
     ap.add_argument("--meaning-subdeck", default="2 Meaning", help="child name under the parent deck")
     ap.add_argument("--exam-subdeck", default="3 N5-N3 Exam", help="child name for the (opt-in) JLPT subdeck")
-    ap.add_argument("--no-split", action="store_true", help="keep all cards in one deck (no subdecks)")
+    ap.add_argument("--split", action="store_true",
+                    help="old v1-v3 layout: Reading/Meaning subdecks (meaningless with one card per note)")
+    ap.add_argument("--no-audio", action="store_true", help="build the deck without audio")
     ap.add_argument("--n3-exam", action="store_true", help="also add a guaranteed N5-N3 exam subdeck (off by default)")
     # optimization phase (all filters on by default; toggle off individually)
     curation.add_filter_args(ap)
@@ -628,17 +667,19 @@ def main() -> int:
     for n_notes, note in iter_deck_notes(args.input, cfg, args.count, precurated, stats):
         # due = dense rank -> both cards share it, so Reading & Meaning stay in lockstep
         main_deck.add_note(make_note(model, note, due=n_notes))
-        if not args.no_images:
-            notes_seen.append(note)
+        notes_seen.append(note)
         if n_notes % 5000 == 0:
             print(f"  {n_notes:,} notes...", file=sys.stderr)
     n_notes = stats.kept
 
+    args.no_split = not args.split
     want_exam = args.n3_exam and not args.no_split
     exam_deck = genanki.Deck(EXAM_DECK_ID, f"{args.deck_name}::{args.exam_subdeck}")
     exam_notes = build_exam_deck(exam_deck, model, args.input, cfg, precurated) if want_exam else 0
 
     media = collect_media(notes_seen) if not args.no_images else []
+    audio = collect_audio(notes_seen) if not args.no_audio else []
+    media += audio
     os.makedirs(os.path.dirname(args.output), exist_ok=True)
     decks = [main_deck] + ([exam_deck] if exam_notes else [])
     genanki.Package(decks, media_files=[str(p) for p in media]).write_to_file(args.output)
@@ -657,11 +698,12 @@ def main() -> int:
     else:
         print(f"scanned {stats.scanned:,} (down to freq #{stats.last_rank:,}) | "
               f"excluded {stats.dropped:,} ({dict(stats.excluded)})")
-    print(f"main: {n_notes:,} notes / {n_notes * 2:,} cards", end="")
+    print(f"main: {n_notes:,} notes / {n_notes:,} cards", end="")
     if exam_notes:
         print(f" | exam subdeck: {exam_notes:,} N5-N3 words / {exam_notes * 2:,} cards", end="")
     media_bytes = sum(p.stat().st_size for p in media)
-    print(f"\nmedia: {len(media):,} image(s) packaged ({media_bytes / 1e6:.2f} MB)")
+    print(f"\nmedia: {len(media) - len(audio):,} image(s) + {len(audio):,} audio file(s) packaged "
+          f"({media_bytes / 1e6:.1f} MB)")
     print(f"wrote -> {args.output} ({size:.1f} MB)")
     return 0
 

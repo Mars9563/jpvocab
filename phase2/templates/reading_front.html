@@ -1,14 +1,19 @@
-<div class="wrap">
-  <div class="front-stage">
+<div class="wrap front-wrap">
+  <div class="band v front">
+    <div class="pill">Vocabulary</div>
     {{#HasKanji}}
     <input type="checkbox" id="furitoggle" class="furi-cb" />
-    <label for="furitoggle" class="jp-word furigana-hint">{{Furigana}}</label>
-    <div class="hint-text">tap the word to reveal furigana</div>
+    <label for="furitoggle" class="glyph jp-word furigana-hint">{{Furigana}}</label>
     {{/HasKanji}}
     {{^HasKanji}}
-    <div class="jp-word">{{Furigana}}</div>
+    <div class="glyph jp-word">{{Furigana}}</div>
     {{/HasKanji}}
-    <div class="prompt-label">Type the reading</div>
-    {{type:Reading}}
   </div>
+  {{#HasKanji}}
+  <div class="prompt">Type the <b>reading</b> &middot; tap the word for furigana</div>
+  {{type:Reading}}
+  {{/HasKanji}}
+  {{^HasKanji}}
+  <div class="prompt">Recall the <b>meaning</b> &middot; no typing for kana words</div>
+  {{/HasKanji}}
 </div>

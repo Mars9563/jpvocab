@@ -1,15 +1,18 @@
 <div class="wrap answer{{#VerbBadge}} has-badge{{/VerbBadge}}{{#AdjBadge}} has-badge{{/AdjBadge}}">
   <input type="checkbox" id="furisent" class="furi-cb" />
+  <span class="audio-slot">{{WordAudio}}{{SentenceAudio}}</span>
   {{#VerbBadge}}{{VerbBadge}}{{/VerbBadge}}
   {{#AdjBadge}}{{AdjBadge}}{{/AdjBadge}}
-  <div class="answer-head">
-    <div class="jp-word">{{Furigana}}</div>
-    <div class="reading-line">{{Reading}}</div>
-    <div class="type-compare">{{type:Reading}}</div>
+  <div class="band v answer-head{{#ImageHTML}} has-img{{/ImageHTML}}">
+    <div class="glyph jp-word">{{Furigana}}</div>
+    <div class="info">
+      <div class="pill">Vocabulary</div>
+      {{PrimaryMeaning}}
+      {{#HasKanji}}<div class="answerline type-compare">{{type:Reading}}</div>{{/HasKanji}}
+      {{#VerbFormsHTML}}{{VerbFormsHTML}}{{/VerbFormsHTML}}
+    </div>
+    {{#ImageHTML}}{{ImageHTML}}{{/ImageHTML}}
   </div>
-  {{#ImageHTML}}{{ImageHTML}}{{/ImageHTML}}
-  {{PrimaryMeaning}}
-  {{#VerbFormsHTML}}{{VerbFormsHTML}}{{/VerbFormsHTML}}
   {{SentenceMainHTML}}
   <details class="more">
     <summary class="more-sum">Details</summary>

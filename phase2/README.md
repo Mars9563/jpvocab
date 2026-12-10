@@ -9,6 +9,7 @@ image generation, deck build. For the *why* behind any of it see:
 | [../docs/deck.md](../docs/deck.md) | card design, badges, furigana, curation |
 | [../docs/images.md](../docs/images.md) | image pipeline and its limitations |
 | [../docs/image-prompt-model.md](../docs/image-prompt-model.md) | model choice, benchmarks |
+| [../docs/report.md](../docs/report.md) | JLPT coverage analysis |
 
 ```
                         out/notes.jsonl            (Phase 1 — never modified)
@@ -142,6 +143,7 @@ The reasoning is in [../docs/setup.md](../docs/setup.md#resource-ordering).
 | `services.py` | LM Studio / ComfyUI lifecycle — the handover between the two GPU stages. |
 | `run_pipeline.py` | Stage orchestrator (the root `run.py` wraps it). |
 | `bench_llm.py` | Model benchmark: latency, VRAM, GPU utilisation. |
+| `jlpt_coverage.py` | How far into the deck each JLPT level is covered — regenerates [../docs/report.md](../docs/report.md). |
 | `test_pipeline.py` | The test suite. |
 | `preview.py` | Self-contained HTML card preview. |
 | `templates/` | Anki card templates and CSS. |

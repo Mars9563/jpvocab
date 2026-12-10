@@ -1,6 +1,6 @@
 # The deck
 
-30,000 notes, 60,000 cards, built by `phase2/gen_deck.py` from
+30,000 notes, 30,000 cards (v4: one card per word), built by `phase2/gen_deck.py` from
 `out/notes_with_images.jsonl`.
 
 ## Curation
@@ -15,7 +15,7 @@ JMdict's own tags rather than a hand-maintained blocklist
 | obscure | archaic / obsolete / rare senses (`arch`, `obs`, `obsc`, `rare`) |
 | offensive | vulgar / derogatory / X-rated (`vulg`, `derog`, `X`) — 貴様, 手前 |
 | interjections | `int`-primary entries (はあ, おい) |
-| tighten | function-word noise, and homograph frequency-leaks |
+| tighten | function-word noise, homograph frequency-leaks, and **rank aliases** (below) |
 | fields | niche jargon — **off by default**; frequency already deprioritises it |
 
 **Homograph frequency-leak** is the subtle one. と (the particle) is rank 5; the
@@ -25,6 +25,43 @@ non-common entry whose *exact* JPDB or BCCWJ rank equals that of a common entry
 sharing its reading inherited it via kana collision. Legitimately uncommon words
 (お互い, いつか, おかげ) have their own ranks and never match.
 
+**Rank aliases** (v4) are the same problem seen from the other side. Frequency
+lists are keyed by kana, so a rare word that shares a reading with a common one
+is handed the common word's rank on *both* corpora. Real words do not tie on two
+independent corpora, so a non-common entry whose exact (JPDB, BCCWJ) pair is held
+by another entry is dropped (いなご, こうのとり, ン, 稲子…; 546 entries). A common
+word that borrows a particle's rank (出 held で's #8 and was card #1) is kept but
+sorted as rare. Also dropped: full-width numerals (３０), and duplicate spellings
+(三/さん vs 三/サン) by (expression, reading, part of speech, first gloss).
+The few entries no rule can see live, with reasons, in `phase2/overrides.py`.
+
+## Order
+
+The deck is **not** in raw frequency order. JPDB and BCCWJ lean towards anime and
+novels (殺す was #425, 犬 #905, 駅 #935, 月曜日 #9052). `order.py` blends in the
+JLPT level: `key = frequency position × factor`, factor N5 0.12, N4 0.30, N3 0.60,
+N2 1.0, N1 1.3, untagged 1.2. The JLPT lists are unofficial and noisy, which is
+why the factors are soft: a wrong tag moves a word a little, never from #200 to
+#20,000. Result: 犬 #389, 駅 #402, 電車 #661, 月曜日 #1868. `Sort` and card `due`
+both carry the deck position (`curated_rank`), not the corpus frequency.
+
+## Example sentences
+
+Phase 1's `score.ts` ranks a word's sentences by source tier, then length, and
+only last by how rare the other words are — and it only sees words its own
+tokenizer linked. So the lead example for 待つ could contain 貴族. `sentences.py`
+re-chooses from the Phase 1 database, difficulty first: every candidate is
+tokenised (MeCab) and each content word looked up **in the deck's own order**; a
+word is "hard" when it sits beyond max(1200, 2 × the card's position). Fewest hard
+words wins, then sense 1, then tier, then a flashcard-sized length. Names and
+numbers are not counted. For the first 1,000 cards the lead sentence has no hard
+word on 988 (Phase 1's choice: 481).
+
+## Audio
+
+See [audio.md](audio.md). `WordAudio` and `SentenceAudio` fields, played on the
+back; a card with no file is just silent.
+
 For **usually-kana** words (misc `uk`, e.g. ありがとう, それ) the kana becomes the
 headword — the way natives actually write them — and the pointless "read the
 kanji" card is dropped.
@@ -33,13 +70,16 @@ kanji" card is dropped.
 and `gen_deck.py` reads the snapshot back, so the two cannot drift; the
 equivalence is asserted in the test suite.
 
-## Two cards, one answer side
+## One card, one answer side
 
-1. **Recognition** — the Japanese word (tap to reveal furigana) → type the
-   reading. Only generated for words containing kanji.
-2. **Production** — the English meaning, no Japanese → type the reading.
+**Recognition** — the Japanese word alone on the front (tap for furigana). Kanji
+words: type the reading. Kana-only words: no typing, recall the meaning.
 
-Both land on the same back:
+There is deliberately **no English-prompt (Production) card** (removed 2026-12-10):
+"what is the Japanese for 'what'?" has no single answer, because every English
+word is contextual (何, なん, いくら, どれ…). Do not re-add one without asking.
+
+The back:
 
 ```
                                           ┌──────────────────┐
@@ -251,10 +291,16 @@ column.
 | 13 | `ImageHTML` | images |
 | 14–17 | `PrimaryMeaning` `SentenceMainHTML` `VerbBadge` `VerbFormsHTML` | v2 |
 | 18 | `AdjBadge` | v3 |
+| 19–20 | `WordAudio` `SentenceAudio` | v4 |
 
-The notetype id (`1980418701`) and all four deck ids are unchanged across every
-revision, so importing a newer deck **updates the existing one in place** —
-scheduling, intervals and review history survive.
+v1–v3 kept notetype id `1980418701` so importing a newer deck updated the
+existing one in place. **v4 deliberately breaks that**: the notetype is
+`jpvocab v4` (id `1980418706`) because Anki cannot remove the Production template
+from a notetype that has cards, and the order, notes and examples all changed. It
+replaced the v3 deck on 2026-12-10 (about 60 learned cards lost their history by
+the user's choice; the v3 deck with scheduling is in `~/anki-backups/`). From v4
+on, the append-only rule applies again and the id stays `1980418706`; the deck id
+`1980418702` is unchanged.
 
 ## Derived data is versioned
 
@@ -279,9 +325,11 @@ cd phase2
 
 .venv/bin/python curate.py                 # -> out/curated_notes.jsonl (annotated)
 .venv/bin/python enrich.py                 # -> out/notes_with_images.jsonl
-.venv/bin/python gen_deck.py               # -> local_gen/v3/kaze_jp_core.apkg
+.venv/bin/python audio.py --limit 5000     # -> out/audio/*.mp3 (needs the VOICEVOX engine)
+.venv/bin/python gen_deck.py               # -> local_gen/v4/kaze_jp_core.apkg
 
 .venv/bin/python gen_deck.py --n3-exam     # + a guaranteed N5-N3 subdeck
+.venv/bin/python gen_deck.py --no-audio    # no audio files packaged
 .venv/bin/python gen_deck.py --no-images   # no media at all
 .venv/bin/python gen_deck.py --count 5000  # a smaller deck
 ```
@@ -302,12 +350,9 @@ Preview real cards in a browser, images embedded, no Anki needed:
 ## Deck structure
 
 ```
-Kaze JP Core
-├── 1 Reading      30,000 cards   (Recognition)
-├── 2 Meaning      30,000 cards   (Production)
-└── 3 N5-N3 Exam   optional, --n3-exam
+Kaze JP Core         30,000 cards, one per word, in `Sort` order
+└── 3 N5-N3 Exam     optional, --n3-exam
 ```
 
-genanki puts every card of a note in one deck, so `gen_deck.py` reassigns each
-card to a subdeck by template ordinal after packaging. Card `due` is set from the
-frequency rank and left alone, so both subdecks stay in lockstep.
+Since v4 there are no Reading/Meaning subdecks (`--split` still builds them, for
+the old layout). Card `due` is the deck position.

@@ -35,7 +35,13 @@ sentence, and no translation that a human didn't write on Tatoeba first.
 | [docs/pipeline.md](docs/pipeline.md) | Phase 1: sources, joins, ranking, sentence tiers |
 | [docs/deck.md](docs/deck.md) | Card design, verb/adjective badges, furigana, deck generation |
 | [docs/images.md](docs/images.md) | The image pipeline — **and its limitations** |
+| [docs/report.md](docs/report.md) | **JLPT coverage analysis** — how far to study for N5…N1 |
 | [phase2/README.md](phase2/README.md) | Operational runbook for Phases 2–3 |
+
+**How far do I have to study?** 8,230 notes covers 90% of the published N5–N3
+vocabulary lists; 10,000 covers 92.3%. 100% is not reachable at any depth —
+3.5% of those lists is not in the deck, mostly on purpose. Full analysis with
+per-level tables in [docs/report.md](docs/report.md).
 
 ## Quick start
 
